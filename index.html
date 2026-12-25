@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tennis Practice Log (Forehand / Backhand)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            court: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            ball: {
+              400: '#facc15',
+              500: '#eab308',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Smooth touch interactions & prevent double-tap zoom on rapid court-side tapping */
+    button, input, select {
+      touch-action: manipulation;
+    }
+    .tap-card:active {
+      transform: scale(0.96);
+    }
+    /* Hide scrollbar on pill rows for clean mobile look */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Safe area padding for iPhone bottom home bar */
+    .safe-pb {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification (replaces alert/confirm) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toastInner" class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-semibold text-sm flex items-center gap-2 border border-white/10">
+      <span id="toastIcon">✅</span>
+      <span id="toastMsg">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (replaces confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirmBody" class="text-sm text-slate-600 mb-6">Are you sure?</p>
+      <div class="flex gap-3">
+        <button id="confirmCancel" class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          Cancel
+        </button>
+        <button id="confirmOk" class="flex-1 py-3 px-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm shadow-md shadow-red-500/20 transition">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Tennis Ball Inline SVG Icon -->
+        <div class="w-10 h-10 rounded-2xl bg-court-600 flex items-center justify-center shadow-md shadow-court-600/25 shrink-0">
+          <svg class="w-6 h-6 text-ball-400" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M5.6 5.6c2.2 2.2 2.2 10.6 0 12.8M18.4 5.6c-2.2 2.2-2.2 10.6 0 12.8" stroke="#166534" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+            Tennis Practice Log
+          </h1>
+          <p class="text-xs font-medium text-court-700 truncate" id="headerSubtitle">
+            Forehand / Backhand
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl gap-1">
+        <button data-tab="log" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>🎾</span> <span data-i18n="tabLog">Log Practice</span>
+        </button>
+        <button data-tab="stats" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>📊</span> <span data-i18n="tabStats">Stats & Charts</span>
+        </button>
+        <button data-tab="history" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+          <span>🕒</span> <span data-i18n="tabHistory">History</span>
+        </button>
+      </nav>
+
+      <!-- Language Toggle -->
+      <button id="langToggle" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1">
+        <span id="langBadge">EN / 中</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 pt-4 pb-28 md:pb-12">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: LOG PRACTICE (COURT-SIDE QUICK TAP) -->
+    <!-- ========================================== -->
+    <section id="tab-log" class="tab-panel space-y-4">
+
+      <!-- Live Summary Strip -->
+      <div class="bg-gradient-to-r from-court-700 via-court-600 to-emerald-600 rounded-3xl p-4 sm:p-5 text-white shadow-lg shadow-court-700/20">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-ball-400 animate-pulse"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-court-100" data-i18n="liveSet">Live Set Summary</span>
+          </div>
+          <button id="resetCountersBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white transition flex items-center gap-1">
+            <span>↺</span> <span data-i18n="resetCounters">Reset</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white/12 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveTotal" class="text-3xl sm:text-4xl font-black leading-none">0</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1" data-i18n="totalShots">Total Shots</div>
+          </div>
+          <div class="bg-white/12 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveInPct" class="text-3xl sm:text-4xl font-black leading-none text-ball-400">0%</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1" data-i18n="totalIn">Total In (%)</div>
+          </div>
+          <div class="bg-white/12 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/15">
+            <div id="liveTargetPct" class="text-3xl sm:text-4xl font-black leading-none">0%</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1" data-i18n="targetHit">Target Hit (%)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BIG THUMB-FRIENDLY SHOT COUNTERS -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <!-- Target Zone (◎) -->
+        <div class="bg-white rounded-3xl p-3.5 sm:p-4 border-2 border-emerald-700/20 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-800 text-white font-black text-sm mr-1">◎</span>
+              <span class="font-extrabold text-sm sm:text-base text-emerald-900">Target Zone</span>
+              <p class="text-[11px] font-medium text-emerald-700 mt-0.5 zh-hint">目標區 / 滿分進球</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputTarget" value="0"
+              class="w-12 text-center font-black text-2xl text-emerald-900 bg-emerald-50 rounded-xl py-1 border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="target" data-delta="-1" class="counter-btn tap-card w-12 h-14 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-black text-xl border border-emerald-200 transition">
+              -1
+            </button>
+            <button data-counter="target" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-black text-2xl shadow-md shadow-emerald-900/20 transition">
+              +1
+            </button>
+          </div>
+        </div>
+
+        <!-- Good Shot / In (○) -->
+        <div class="bg-white rounded-3xl p-3.5 sm:p-4 border-2 border-green-500/25 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-green-500 text-white font-black text-sm mr-1">○</span>
+              <span class="font-extrabold text-sm sm:text-base text-green-800">Good / In</span>
+              <p class="text-[11px] font-medium text-green-600 mt-0.5 zh-hint">一般進球 / 安全過網</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputGood" value="0"
+              class="w-12 text-center font-black text-2xl text-green-800 bg-green-50 rounded-xl py-1 border border-green-200 focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="good" data-delta="-1" class="counter-btn tap-card w-12 h-14 rounded-2xl bg-green-50 hover:bg-green-100 text-green-800 font-black text-xl border border-green-200 transition">
+              -1
+            </button>
+            <button data-counter="good" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-green-500 hover:bg-green-600 text-white font-black text-2xl shadow-md shadow-green-500/25 transition">
+              +1
+            </button>
+          </div>
+        </div>
+
+        <!-- Net (N) -->
+        <div class="bg-white rounded-3xl p-3.5 sm:p-4 border-2 border-amber-400/35 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-400 text-amber-950 font-black text-xs mr-1">N</span>
+              <span class="font-extrabold text-sm sm:text-base text-amber-900">Net</span>
+              <p class="text-[11px] font-medium text-amber-700 mt-0.5 zh-hint">落網</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputNet" value="0"
+              class="w-12 text-center font-black text-2xl text-amber-900 bg-amber-50 rounded-xl py-1 border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="net" data-delta="-1" class="counter-btn tap-card w-12 h-14 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-black text-xl border border-amber-200 transition">
+              -1
+            </button>
+            <button data-counter="net" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-2xl shadow-md shadow-amber-400/25 transition">
+              +1
+            </button>
+          </div>
+        </div>
+
+        <!-- Out (O) -->
+        <div class="bg-white rounded-3xl p-3.5 sm:p-4 border-2 border-red-400/30 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500 text-white font-black text-xs mr-1">O</span>
+              <span class="font-extrabold text-sm sm:text-base text-red-700">Out</span>
+              <p class="text-[11px] font-medium text-red-500 mt-0.5 zh-hint">出界</p>
+            </div>
+            <input type="number" min="0" inputmode="numeric" id="inputOut" value="0"
+              class="w-12 text-center font-black text-2xl text-red-700 bg-red-50 rounded-xl py-1 border border-red-200 focus:outline-none focus:ring-2 focus:ring-red-500" />
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button data-counter="out" data-delta="-1" class="counter-btn tap-card w-12 h-14 rounded-2xl bg-red-50 hover:bg-red-100 text-red-700 font-black text-xl border border-red-200 transition">
+              -1
+            </button>
+            <button data-counter="out" data-delta="1" class="counter-btn tap-card flex-1 h-14 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-black text-2xl shadow-md shadow-red-500/25 transition">
+              +1
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shot Type Selector -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base" data-i18n="shotTypeLabel">Shot Type</h2>
+            <p class="text-xs text-slate-500 zh-hint">擊球項目</p>
+          </div>
+          <!-- Date Picker -->
+          <div class="flex items-center gap-2">
+            <label for="logDate" class="text-xs font-bold text-slate-500" data-i18n="dateLabel">Date</label>
+            <input type="date" id="logDate"
+              class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+        </div>
+
+        <div id="shotTypePills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Drill / Ball Speed Selector -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-sm sm:text-base" data-i18n="drillLabel">Drill / Ball Speed</h2>
+          <p class="text-xs text-slate-500 zh-hint">訓練方案 / 球速</p>
+        </div>
+        <div id="drillPills" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Notes & Save Button -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <div>
+          <label for="logNotes" class="font-extrabold text-slate-900 text-sm sm:text-base block" data-i18n="notesLabel">Notes / Coach's tips (Optional)</label>
+          <p class="text-xs text-slate-500 zh-hint mb-2">本組小觀察（選填）</p>
+          <input type="text" id="logNotes" placeholder="e.g., Great follow-through! Keep racket head up..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+        </div>
+
+        <button id="saveSetBtn"
+          class="tap-card w-full py-4 px-6 rounded-2xl bg-court-600 hover:bg-court-700 text-white font-black text-base sm:text-lg shadow-lg shadow-court-600/30 transition flex items-center justify-center gap-2">
+          <span>💾</span>
+          <span data-i18n="saveSet">Save Practice Set</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: STATS & CHARTS (DASHBOARD)          -->
+    <!-- ========================================== -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+
+      <!-- Filters Bar -->
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="filterFrom" class="block text-xs font-bold text-slate-500 mb-1" data-i18n="fromDate">From</label>
+            <input type="date" id="filterFrom"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+          <div>
+            <label for="filterTo" class="block text-xs font-bold text-slate-500 mb-1" data-i18n="toDate">To</label>
+            <input type="date" id="filterTo"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="filterDrill" class="block text-xs font-bold text-slate-500 mb-1" data-i18n="drillLabel">Drill / Ball Speed</label>
+            <select id="filterDrill"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500">
+              <option value="ALL">All Drills</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top KPI Cards -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm text-center">
+          <div id="kpiTotal" class="text-2xl sm:text-4xl font-black text-slate-900">0</div>
+          <div class="text-[11px] sm:text-xs font-bold text-slate-500 mt-1" data-i18n="totalShots">Total Shots</div>
+        </div>
+        <div class="bg-emerald-50 rounded-3xl p-4 border border-emerald-200 shadow-sm text-center">
+          <div id="kpiInPct" class="text-2xl sm:text-4xl font-black text-court-700">0%</div>
+          <div class="text-[11px] sm:text-xs font-bold text-court-800 mt-1" data-i18n="totalIn">Total In (%)</div>
+        </div>
+        <div class="bg-amber-50 rounded-3xl p-4 border border-amber-200 shadow-sm text-center">
+          <div id="kpiTargetPct" class="text-2xl sm:text-4xl font-black text-amber-700">0%</div>
+          <div class="text-[11px] sm:text-xs font-bold text-amber-800 mt-1" data-i18n="targetHit">Target Hit (%)</div>
+        </div>
+      </div>
+
+      <!-- Chart 1: 100% Stacked Horizontal Bar Chart ("Energy Bars") -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900" data-i18n="energyChartTitle">Shot Energy Bars (100% Stacked)</h2>
+            <p class="text-xs text-slate-500" data-i18n="energyChartDesc">Longer green bar = more consistent & accurate! / 綠色越長代表越穩！</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-800"></span>◎ Target</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-500"></span>○ In</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>N Net</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>O Out</span>
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="stackedBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Grouped Column Chart (Total In % vs Target Hit %) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-base font-extrabold text-slate-900" data-i18n="columnChartTitle">Total In (%) vs Target Hit (%)</h2>
+          <p class="text-xs text-slate-500" data-i18n="columnChartDesc">Compare Forehand & Backhand scores side by side!</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="groupedColumnChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Summary Table (Matches Google Sheet Layout) -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900" data-i18n="summaryTableTitle">Summary Table</h2>
+          <span class="text-xs font-semibold text-slate-400">Google Sheet layout</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                <th class="py-3 px-4">Shot Type</th>
+                <th class="py-3 px-2 text-center text-emerald-800">Target (◎)</th>
+                <th class="py-3 px-2 text-center text-green-700">Good / In (○)</th>
+                <th class="py-3 px-2 text-center text-amber-700">Net (N)</th>
+                <th class="py-3 px-2 text-center text-red-600">Out (O)</th>
+                <th class="py-3 px-2 text-center text-slate-900">Total</th>
+                <th class="py-3 px-3 text-center text-court-700 bg-court-50/60">Total In (%)</th>
+                <th class="py-3 px-3 text-center text-amber-700 bg-amber-50/60">Target Hit (%)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: PRACTICE HISTORY & CSV EXPORT       -->
+    <!-- ========================================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900" data-i18n="historyTitle">Practice History</h2>
+          <p class="text-xs text-slate-500" id="historyCount">0 saved sets</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="exportCsvBtn"
+            class="px-4 py-2.5 rounded-2xl bg-court-600 hover:bg-court-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+            <span>⬇️</span> <span data-i18n="exportCsv">Export CSV</span>
+          </button>
+          <button id="clearAllBtn"
+            class="px-3.5 py-2.5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs sm:text-sm border border-red-200 transition">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <div id="historyList" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] safe-pb">
+    <div class="grid grid-cols-3 gap-1 px-2 pt-2">
+      <button data-tab="log" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">🎾</span>
+        <span data-i18n="tabLogShort">Log</span>
+      </button>
+      <button data-tab="stats" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">📊</span>
+        <span data-i18n="tabStatsShort">Stats</span>
+      </button>
+      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition">
+        <span class="text-xl mb-0.5">🕒</span>
+        <span data-i18n="tabHistoryShort">History</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // Register Chart.js DataLabels plugin
+    Chart.register(ChartDataLabels);
+
+    // =========================================
+    // CONSTANTS & SAMPLE DATA
+    // =========================================
+    const STORAGE_KEY = 'tennis_practice_log_v1';
+
+    const SHOT_TYPES = [
+      { id: 'Forehand (Down the line)', short: 'FH (Line)', zh: '正手（直線）' },
+      { id: 'Backhand (Down the line)', short: 'BH (Line)', zh: '反手（直線）' },
+      { id: 'Forehand (Cross-court)', short: 'FH (Cross)', zh: '正手（斜線）' },
+      { id: 'Backhand (Cross-court)', short: 'BH (Cross)', zh: '反手（斜線）' },
+      { id: 'Forehand & Backhand (Moving)', short: 'FH/BH Moving', zh: '正反手交替移動' }
+    ];
+
+    const DRILLS = [
+      { id: 'Hand Feed (Easy)', zh: '原地輕拋球' },
+      { id: 'Net Feed (Slow)', zh: '網前餵球（慢）' },
+      { id: 'Moving Drill', zh: '移動回位餵球' },
+      { id: 'Rally', zh: '對抽回合' }
+    ];
+
+    const SAMPLE_RECORDS = [
+      {
+        id: 'sample-1',
+        date: '2026-12-23',
+        shotType: 'Forehand (Down the line)',
+        drill: 'Hand Feed (Easy)',
+        target: 4,
+        good: 4,
+        net: 1,
+        out: 1,
+        notes: 'Great contact point and smooth follow-through!'
+      },
+      {
+        id: 'sample-2',
+        date: '2026-12-24',
+        shotType: 'Forehand (Cross-court)',
+        drill: 'Net Feed (Slow)',
+        target: 3,
+        good: 4,
+        net: 2,
+        out: 1,
+        notes: 'Aiming higher over the net helped reduce net errors.'
+      },
+      {
+        id: 'sample-3',
+        date: '2026-12-25',
+        shotType: 'Backhand (Cross-court)',
+        drill: 'Hand Feed (Easy)',
+        target: 2,
+        good: 3,
+        net: 3,
+        out: 2,
+        notes: 'Keep racket head up on backhand preparation.'
+      }
+    ];
+
+    // =========================================
+    // STATE
+    // =========================================
+    let records = [];
+    let selectedShotType = SHOT_TYPES[0].id;
+    let selectedDrill = DRILLS[0].id;
+    let showZhHints = true;
+    let stackedChartInstance = null;
+    let columnChartInstance = null;
+    let confirmCallback = null;
+
+    // =========================================
+    // UTILITIES
+    // =========================================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function openConfirm(title, body, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmBody').textContent = body;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      confirmCallback = onOk;
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read localStorage', e);
+      }
+      // First load: seed with 3 realistic sample entries
+      records = [...SAMPLE_RECORDS];
+      saveRecords();
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        console.warn('Could not save to localStorage', e);
+      }
+    }
+
+    function calcStats(t, g, n, o) {
+      const total = t + g + n + o;
+      const inRate = total > 0 ? Math.round(((t + g) / total) * 100) : 0;
+      const targetRate = total > 0 ? Math.round((t / total) * 100) : 0;
+      return { total, inRate, targetRate };
+    }
+
+    // =========================================
+    // UI RENDERING: SELECTORS & COUNTERS
+    // =========================================
+    function renderSelectors() {
+      // Shot Type Pills
+      const shotContainer = document.getElementById('shotTypePills');
+      shotContainer.innerHTML = SHOT_TYPES.map(st => {
+        const active = st.id === selectedShotType;
+        return `
+          <button type="button" data-shot="${st.id}"
+            class="shot-pill tap-card text-left px-3.5 py-3 rounded-2xl border-2 transition flex flex-col justify-center ${
+              active
+                ? 'bg-court-600 border-court-600 text-white shadow-md shadow-court-600/20'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-court-400'
+            }">
+            <span class="font-bold text-sm leading-tight">${st.id}</span>
+            <span class="text-[11px] mt-0.5 zh-hint ${active ? 'text-court-100' : 'text-slate-400'}">${st.zh}</span>
+          </button>
+        `;
+      }).join('');
+
+      shotContainer.querySelectorAll('.shot-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedShotType = btn.dataset.shot;
+          renderSelectors();
+        });
+      });
+
+      // Drill Pills
+      const drillContainer = document.getElementById('drillPills');
+      drillContainer.innerHTML = DRILLS.map(d => {
+        const active = d.id === selectedDrill;
+        return `
+          <button type="button" data-drill="${d.id}"
+            class="drill-pill tap-card text-left px-3.5 py-2.5 rounded-2xl border-2 transition flex flex-col justify-center ${
+              active
+                ? 'bg-slate-900 border-slate-900 text-white shadow-md'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
+            }">
+            <span class="font-bold text-xs sm:text-sm leading-tight">${d.id}</span>
+            <span class="text-[11px] mt-0.5 zh-hint ${active ? 'text-slate-300' : 'text-slate-400'}">${d.zh}</span>
+          </button>
+        `;
+      }).join('');
+
+      drillContainer.querySelectorAll('.drill-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDrill = btn.dataset.drill;
+          renderSelectors();
+        });
+      });
+
+      // Populate Stats filter dropdown once
+      const filterDrill = document.getElementById('filterDrill');
+      if (filterDrill.options.length === 1) {
+        DRILLS.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.id;
+          opt.textContent = d.id;
+          filterDrill.appendChild(opt);
+        });
+      }
+
+      applyLanguageHints();
+    }
+
+    function applyLanguageHints() {
+      document.querySelectorAll('.zh-hint').forEach(el => {
+        el.classList.toggle('hidden', !showZhHints);
+      });
+      document.getElementById('langBadge').textContent = showZhHints ? 'EN / 中' : 'EN Only';
+      document.getElementById('headerSubtitle').textContent = showZhHints
+        ? 'Forehand / Backhand · 正／反手訓練紀錄'
+        : 'Forehand / Backhand';
+    }
+
+    function getCounters() {
+      return {
+        target: Math.max(0, parseInt(document.getElementById('inputTarget').value || '0', 10) || 0),
+        good: Math.max(0, parseInt(document.getElementById('inputGood').value || '0', 10) || 0),
+        net: Math.max(0, parseInt(document.getElementById('inputNet').value || '0', 10) || 0),
+        out: Math.max(0, parseInt(document.getElementById('inputOut').value || '0', 10) || 0),
+      };
+    }
+
+    function updateLiveSummary() {
+      const c = getCounters();
+      const s = calcStats(c.target, c.good, c.net, c.out);
+      document.getElementById('liveTotal').textContent = s.total;
+      document.getElementById('liveInPct').textContent = `${s.inRate}%`;
+      document.getElementById('liveTargetPct').textContent = `${s.targetRate}%`;
+    }
+
+    function resetCounters() {
+      document.getElementById('inputTarget').value = 0;
+      document.getElementById('inputGood').value = 0;
+      document.getElementById('inputNet').value = 0;
+      document.getElementById('inputOut').value = 0;
+      updateLiveSummary();
+    }
+
+    // =========================================
+    // TABS NAVIGATION
+    // =========================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      // Desktop tabs styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-1.5 ${
+          active ? 'bg-white text-court-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      // Mobile bottom nav styling
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn-mobile flex flex-col items-center justify-center py-2 rounded-2xl text-xs font-bold transition ${
+          active ? 'bg-court-50 text-court-700' : 'text-slate-500 hover:text-slate-800'
+        }`;
+      });
+
+      if (tabName === 'stats') {
+        renderStatsDashboard();
+      } else if (tabName === 'history') {
+        renderHistory();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================
+    // STATS & CHARTS
+    // =========================================
+    function getFilteredRecords() {
+      const from = document.getElementById('filterFrom').value;
+      const to = document.getElementById('filterTo').value;
+      const drill = document.getElementById('filterDrill').value;
+
+      return records.filter(r => {
+        if (from && r.date < from) return false;
+        if (to && r.date > to) return false;
+        if (drill !== 'ALL' && r.drill !== drill) return false;
+        return true;
+      });
+    }
+
+    function renderStatsDashboard() {
+      const filtered = getFilteredRecords();
+
+      // Aggregate per shot type
+      const agg = {};
+      SHOT_TYPES.forEach(st => {
+        agg[st.id] = { target: 0, good: 0, net: 0, out: 0 };
+      });
+
+      let grandT = 0, grandG = 0, grandN = 0, grandO = 0;
+
+      filtered.forEach(r => {
+        if (!agg[r.shotType]) agg[r.shotType] = { target: 0, good: 0, net: 0, out: 0 };
+        agg[r.shotType].target += r.target;
+        agg[r.shotType].good += r.good;
+        agg[r.shotType].net += r.net;
+        agg[r.shotType].out += r.out;
+        grandT += r.target;
+        grandG += r.good;
+        grandN += r.net;
+        grandO += r.out;
+      });
+
+      const grandStats = calcStats(grandT, grandG, grandN, grandO);
+      document.getElementById('kpiTotal').textContent = grandStats.total;
+      document.getElementById('kpiInPct').textContent = `${grandStats.inRate}%`;
+      document.getElementById('kpiTargetPct').textContent = `${grandStats.targetRate}%`;
+
+      // Summary Table
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = SHOT_TYPES.map(st => {
+        const d = agg[st.id];
+        const s = calcStats(d.target, d.good, d.net, d.out);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 font-bold text-slate-800">${st.id}</td>
+            <td class="py-3 px-2 text-center font-semibold text-emerald-800">${d.target}</td>
+            <td class="py-3 px-2 text-center font-semibold text-green-700">${d.good}</td>
+            <td class="py-3 px-2 text-center font-semibold text-amber-700">${d.net}</td>
+            <td class="py-3 px-2 text-center font-semibold text-red-600">${d.out}</td>
+            <td class="py-3 px-2 text-center font-extrabold text-slate-900">${s.total}</td>
+            <td class="py-3 px-3 text-center font-black text-court-700 bg-court-50/50">${s.total > 0 ? s.inRate + '%' : '—'}</td>
+            <td class="py-3 px-3 text-center font-black text-amber-700 bg-amber-50/50">${s.total > 0 ? s.targetRate + '%' : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Total row
+      tbody.innerHTML += `
+        <tr class="bg-slate-100/80 font-extrabold text-slate-900 border-t-2 border-slate-200">
+          <td class="py-3 px-4">TOTAL</td>
+          <td class="py-3 px-2 text-center text-emerald-900">${grandT}</td>
+          <td class="py-3 px-2 text-center text-green-800">${grandG}</td>
+          <td class="py-3 px-2 text-center text-amber-800">${grandN}</td>
+          <td class="py-3 px-2 text-center text-red-700">${grandO}</td>
+          <td class="py-3 px-2 text-center">${grandStats.total}</td>
+          <td class="py-3 px-3 text-center text-court-800 bg-court-100/60">${grandStats.total > 0 ? grandStats.inRate + '%' : '—'}</td>
+          <td class="py-3 px-3 text-center text-amber-800 bg-amber-100/60">${grandStats.total > 0 ? grandStats.targetRate + '%' : '—'}</td>
+        </tr>
+      `;
+
+      // Prepare Chart Data (labels use short clear names on mobile)
+      const labels = SHOT_TYPES.map(st => st.short);
+      const targetPctArr = [];
+      const goodPctArr = [];
+      const netPctArr = [];
+      const outPctArr = [];
+      const totalInPctArr = [];
+
+      SHOT_TYPES.forEach(st => {
+        const d = agg[st.id];
+        const total = d.target + d.good + d.net + d.out;
+        if (total === 0) {
+          targetPctArr.push(0);
+          goodPctArr.push(0);
+          netPctArr.push(0);
+          outPctArr.push(0);
+          totalInPctArr.push(0);
+        } else {
+          targetPctArr.push(Math.round((d.target / total) * 100));
+          goodPctArr.push(Math.round((d.good / total) * 100));
+          netPctArr.push(Math.round((d.net / total) * 100));
+          outPctArr.push(Math.round((d.out / total) * 100));
+          totalInPctArr.push(Math.round(((d.target + d.good) / total) * 100));
+        }
+      });
+
+      // 1) 100% Stacked Horizontal Bar Chart
+      const ctxStacked = document.getElementById('stackedBarChart').getContext('2d');
+      if (stackedChartInstance) stackedChartInstance.destroy();
+      stackedChartInstance = new Chart(ctxStacked, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Target Zone (◎)', data: targetPctArr, backgroundColor: '#065f46', borderRadius: 4 },
+            { label: 'Good / In (○)', data: goodPctArr, backgroundColor: '#22c55e', borderRadius: 4 },
+            { label: 'Net (N)', data: netPctArr, backgroundColor: '#facc15', borderRadius: 4 },
+            { label: 'Out (O)', data: outPctArr, backgroundColor: '#ef4444', borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: true,
+              max: 100,
+              ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } },
+              grid: { color: '#f1f5f9' }
+            },
+            y: {
+              stacked: true,
+              ticks: { font: { weight: '700', size: 12 }, color: '#1e293b' },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` }
+            },
+            datalabels: {
+              color: (ctx) => ctx.datasetIndex === 2 ? '#422006' : '#ffffff',
+              font: { weight: '800', size: 11 },
+              formatter: (val) => val >= 12 ? `${val}%` : ''
+            }
+          }
+        }
+      });
+
+      // 2) Grouped Column Chart (Total In % vs Target Hit %)
+      const ctxCol = document.getElementById('groupedColumnChart').getContext('2d');
+      if (columnChartInstance) columnChartInstance.destroy();
+      columnChartInstance = new Chart(ctxCol, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Total In (%)',
+              data: totalInPctArr,
+              backgroundColor: '#16a34a',
+              borderRadius: 8,
+              barPercentage: 0.78
+            },
+            {
+              label: 'Target Hit (%)',
+              data: targetPctArr,
+              backgroundColor: '#eab308',
+              borderRadius: 8,
+              barPercentage: 0.78
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              ticks: { font: { weight: '700', size: 11 }, color: '#1e293b' },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { weight: '700', size: 12 } } },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` }
+            },
+            datalabels: {
+              anchor: 'end',
+              align: 'top',
+              offset: -2,
+              color: '#334155',
+              font: { weight: '800', size: 11 },
+              formatter: (val) => val > 0 ? `${val}%` : ''
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================
+    // HISTORY & CSV EXPORT
+    // =========================================
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const countEl = document.getElementById('historyCount');
+      countEl.textContent = `${records.length} saved set${records.length === 1 ? '' : 's'}`;
+
+      if (records.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300">
+            <div class="text-4xl mb-2">🎾</div>
+            <p class="font-bold text-slate-700">No practice sets yet</p>
+            <p class="text-xs text-slate-500 mt-1">Go to "Log Practice" to record your first set!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...records].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      list.innerHTML = sorted.map(r => {
+        const s = calcStats(r.target, r.good, r.net, r.out);
+        return `
+          <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">${r.date}</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-court-50 text-court-700 text-xs font-bold border border-court-100">${r.drill}</span>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${r.shotType}</h3>
+              </div>
+              <button data-del-id="${r.id}" class="del-btn p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 transition" title="Delete">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0a1 1 0 011-1h4a1 1 0 011 1m-7 0H4m16 0h-3"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                <span class="px-2.5 py-1 rounded-xl bg-emerald-800 text-white">◎ ${r.target}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-green-500 text-white">○ ${r.good}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-400 text-amber-950">N ${r.net}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-red-500 text-white">O ${r.out}</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-extrabold">
+                <span class="px-2.5 py-1 rounded-xl bg-court-50 text-court-800 border border-court-200">In: ${s.inRate}%</span>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Target: ${s.targetRate}%</span>
+              </div>
+            </div>
+
+            ${r.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">💬 ${r.notes}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delId;
+          openConfirm('Delete Record', 'Remove this practice set from your history?', () => {
+            records = records.filter(r => r.id !== id);
+            saveRecords();
+            renderHistory();
+            showToast('Deleted record', '🗑️');
+          });
+        });
+      });
+    }
+
+    function exportToCsv() {
+      if (records.length === 0) {
+        showToast('No records to export', '⚠️');
+        return;
+      }
+      const headers = ['Date', 'Shot Type', 'Drill / Ball Speed', 'Target Zone (◎)', 'Good Shot / In (○)', 'Net (N)', 'Out (O)', 'Total Shots', 'Total In (%)', 'Target Hit (%)', 'Notes'];
+      const rows = records.map(r => {
+        const s = calcStats(r.target, r.good, r.net, r.out);
+        const safeNotes = `"${(r.notes || '').replace(/"/g, '""')}"`;
+        return [
+          r.date,
+          `"${r.shotType}"`,
+          `"${r.drill}"`,
+          r.target,
+          r.good,
+          r.net,
+          r.out,
+          s.total,
+          `${s.inRate}%`,
+          `${s.targetRate}%`,
+          safeNotes
+        ].join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tennis_practice_log_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported! Ready for Google Sheet.', '📊');
+    }
+
+    // =========================================
+    // INITIALIZATION & EVENT LISTENERS
+    // =========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadRecords();
+
+      // Default dates
+      const today = getTodayISO();
+      document.getElementById('logDate').value = today;
+      document.getElementById('filterFrom').value = '2026-12-01';
+      document.getElementById('filterTo').value = '2026-12-31';
+
+      renderSelectors();
+      updateLiveSummary();
+      switchTab('log');
+
+      // Nav tabs (desktop + mobile)
+      document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Language toggle
+      document.getElementById('langToggle').addEventListener('click', () => {
+        showZhHints = !showZhHints;
+        applyLanguageHints();
+      });
+
+      // Counter +1 / -1 buttons
+      document.querySelectorAll('.counter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const map = {
+            target: 'inputTarget',
+            good: 'inputGood',
+            net: 'inputNet',
+            out: 'inputOut'
+          };
+          const input = document.getElementById(map[btn.dataset.counter]);
+          const delta = parseInt(btn.dataset.delta, 10);
+          const next = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
+          input.value = next;
+          updateLiveSummary();
+        });
+      });
+
+      // Direct numeric input editing
+      ['inputTarget', 'inputGood', 'inputNet', 'inputOut'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLiveSummary);
+      });
+
+      // Reset counters
+      document.getElementById('resetCountersBtn').addEventListener('click', () => {
+        resetCounters();
+        showToast('Counters reset to 0', '↺');
+      });
+
+      // Save Practice Set
+      document.getElementById('saveSetBtn').addEventListener('click', () => {
+        const c = getCounters();
+        const total = c.target + c.good + c.net + c.out;
+        if (total === 0) {
+          showToast('Tap +1 to log at least 1 shot first!', '🎾');
+          return;
+        }
+        const entry = {
+          id: 'rec-' + Date.now(),
+          date: document.getElementById('logDate').value || getTodayISO(),
+          shotType: selectedShotType,
+          drill: selectedDrill,
+          target: c.target,
+          good: c.good,
+          net: c.net,
+          out: c.out,
+          notes: document.getElementById('logNotes').value.trim()
+        };
+        records.unshift(entry);
+        saveRecords();
+
+        // Expand stats filter range if saved date is outside current filter
+        const fFrom = document.getElementById('filterFrom');
+        const fTo = document.getElementById('filterTo');
+        if (entry.date < fFrom.value) fFrom.value = entry.date;
+        if (entry.date > fTo.value) fTo.value = entry.date;
+
+        resetCounters();
+        document.getElementById('logNotes').value = '';
+        showToast(`Saved ${total} shots (${selectedShotType})!`, '✅');
+      });
+
+      // Stats filters
+      ['filterFrom', 'filterTo', 'filterDrill'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderStatsDashboard);
+      });
+
+      // History actions
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (records.length === 0) return;
+        openConfirm('Clear All History', 'Delete all saved practice sets? This cannot be undone.', () => {
+          records = [];
+          saveRecords();
+          renderHistory();
+          showToast('All records cleared', '🗑️');
+        });
+      });
+
+      // Confirm modal buttons
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+    });
+  </script>
+</body>
+</html>
