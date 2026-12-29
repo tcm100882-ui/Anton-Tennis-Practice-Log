@@ -506,6 +506,18 @@
     // =========================================
     // UTILITIES
     // =========================================
+    function normalizeDate(val) {
+      if (!val) return getTodayISO();
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s.slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
     function getTodayISO() {
       const now = new Date();
       const offset = now.getTimezoneOffset();
@@ -768,7 +780,10 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) { records = parsed; return; }
+          if (Array.isArray(parsed)) {
+            records = parsed.map(r => ({ ...r, date: normalizeDate(r.date) }));
+            return;
+          }
         }
       } catch (e) {}
       records = [];
@@ -785,7 +800,10 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'GET' });
         const data = await res.json();
         if (data && data.status === 'ok' && Array.isArray(data.records)) {
-          records = data.records;
+          records = data.records.map(r => ({
+            ...r,
+            date: normalizeDate(r.date)
+          }));
           saveLocalRecords();
           setSyncStatus('ok', '● 已同步雲端');
           renderSelectors();
@@ -827,7 +845,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
     }
 
     function getCompletedSetsForDate(shotTypeId, dateStr) {
-      return records.filter(r => r.date === dateStr && r.shotType === shotTypeId).length;
+      return records.filter(r => normalizeDate(r.date) === dateStr && r.shotType === shotTypeId).length;
     }
 
     // =========================================
@@ -993,8 +1011,9 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       const to = document.getElementById('filterTo').value;
       const drill = document.getElementById('filterDrill').value;
       return records.filter(r => {
-        if (from && r.date < from) return false;
-        if (to && r.date > to) return false;
+        const d = normalizeDate(r.date);
+        if (from && d < from) return false;
+        if (to && d > to) return false;
         if (drill !== 'ALL' && r.drill !== drill) return false;
         return true;
       });
@@ -1121,7 +1140,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         return;
       }
 
-      const sorted = [...records].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const sorted = [...records].sort((a, b) => normalizeDate(b.date).localeCompare(normalizeDate(a.date)));
       list.innerHTML = sorted.map(r => {
         const s = calcStats(r.target || 0, r.good || 0, r.miss || 0);
         return `
@@ -1129,7 +1148,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
             <div class="flex items-start justify-between gap-3">
               <div>
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">${r.date}</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">${normalizeDate(r.date)}</span>
                   <span class="px-2.5 py-0.5 rounded-lg bg-court-50 text-court-700 text-xs font-bold border border-court-100">${r.drill}</span>
                 </div>
                 <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">${r.shotType}</h3>
@@ -1177,7 +1196,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       const rows = records.map(r => {
         const s = calcStats(r.target || 0, r.good || 0, r.miss || 0);
         const safeNotes = `"${(r.notes || '').replace(/"/g, '""')}"`;
-        return [r.date, `"${r.shotType}"`, `"${r.drill}"`, r.target || 0, r.good || 0, r.miss || 0, s.total, `${s.inRate}%`, `${s.targetRate}%`, safeNotes].join(',');
+        return [normalizeDate(r.date), `"${r.shotType}"`, `"${r.drill}"`, r.target || 0, r.good || 0, r.miss || 0, s.total, `${s.inRate}%`, `${s.targetRate}%`, safeNotes].join(',');
       });
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
