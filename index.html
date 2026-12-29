@@ -1245,4 +1245,78 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
           const map = { target: 'inputTarget', good: 'inputGood', miss: 'inputMiss' };
           const input = document.getElementById(map[btn.dataset.counter]);
           const delta = parseInt(btn.dataset.delta, 10);
-          input.value = Math.max(0, (parseInt(input.value || '0', 10) ||
+          input.value = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
+          updateLiveSummary();
+          const c = getCounters();
+          if (delta > 0 && c.target + c.good + c.miss === SHOTS_PER_SET) {
+            showToast('本組已滿 10 球！可以按 Save Set 儲存 🎉', '🎯');
+          }
+        });
+      });
+
+      ['inputTarget', 'inputGood', 'inputMiss'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLiveSummary);
+      });
+
+      document.getElementById('resetCountersBtn').addEventListener('click', () => {
+        resetCounters();
+        showToast('Counters reset to 0', '↺');
+      });
+
+      document.getElementById('saveSetBtn').addEventListener('click', async () => {
+        const currentDate = document.getElementById('logDate').value || getTodayISO();
+        if (getCompletedSetsForDate(selectedShotType, currentDate) >= MAX_SETS_PER_DAY) {
+          showToast('此項目今日已達成 6 組！', '⚠️'); return;
+        }
+        const c = getCounters();
+        const total = c.target + c.good + c.miss;
+        if (total === 0) { showToast('請先按 +1 紀錄至少 1 球！', '⚠️'); return; }
+        const entry = {
+          id: 'rec-' + Date.now(),
+          date: currentDate,
+          shotType: selectedShotType,
+          drill: selectedDrill,
+          target: c.target,
+          good: c.good,
+          miss: c.miss,
+          notes: document.getElementById('logNotes').value.trim()
+        };
+        records.unshift(entry);
+        saveLocalRecords();
+        const fFrom = document.getElementById('filterFrom');
+        const fTo = document.getElementById('filterTo');
+        if (entry.date < fFrom.value) fFrom.value = entry.date;
+        if (entry.date > fTo.value) fTo.value = entry.date;
+        resetCounters();
+        document.getElementById('logNotes').value = '';
+        renderSelectors();
+        showToast(`已儲存第 ${getCompletedSetsForDate(entry.shotType, entry.date)} 組 (${total} 球)！`, '💾');
+        await postToGoogleSheet({ action: 'add', record: entry });
+      });
+
+      ['filterFrom', 'filterTo', 'filterDrill'].forEach(id => {
+        document.getElementById(id).addEventListener('change', renderStatsDashboard);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (records.length === 0) return;
+        openConfirm('Clear All History', '確定要刪除所有紀錄嗎？此動作無法復原。', async () => {
+          records = [];
+          saveLocalRecords();
+          renderHistory();
+          renderSelectors();
+          showToast('已清除所有紀錄', '🗑️');
+          await postToGoogleSheet({ action: 'clear' });
+        });
+      });
+
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+    });
+  </script>
+</body>
+</html>
