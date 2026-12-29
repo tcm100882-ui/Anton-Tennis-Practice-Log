@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tennis Practice Log (FH / BH / Serve)</title>
+  <title>Tennis Practice Log (FH / BH / Serve / Match)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -118,7 +118,7 @@
             Tennis Practice Log
           </h1>
           <p class="text-xs font-medium text-court-700 truncate flex items-center gap-2">
-            <span id="headerSubtitle">FH / BH / Serve · 正／反手／開波</span>
+            <span id="headerSubtitle">FH / BH / Serve / Match · 正／反手／開波／對打</span>
             <span id="syncStatus" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
               ● 連線中...
             </span>
@@ -189,12 +189,13 @@
       <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-200/80 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base flex flex-wrap items-center gap-1.5">
               <span>🤖</span> AI 短片輔助數球
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Files API 最高 2GB</span>
+              <span id="aiModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">練習模式</span>
               <span id="aiKeyBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">未設定 Key</span>
             </h2>
-            <p class="text-xs text-slate-500 zh-hint">支援 200MB+ 原畫質練習短片（建議 Wi-Fi 環境上載），AI 初判後會自動填入下方數字</p>
+            <p class="text-xs text-slate-500 zh-hint" id="aiModeDesc">支援 200MB+ 原畫質練習短片（建議 Wi-Fi 環境上載），AI 初判後會自動填入下方數字</p>
           </div>
           <button id="openAiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">
             ⚙️ 設定 API Key
@@ -203,7 +204,7 @@
 
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
           <label for="aiVideoInput" class="flex-1 cursor-pointer border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl px-4 py-3 text-center transition">
-            <div class="text-sm font-bold text-indigo-700" id="aiVideoLabel">🎥 點此選擇或拍攝練習短片（最高支援 2GB）</div>
+            <div class="text-sm font-bold text-indigo-700" id="aiVideoLabel">🎥 點此選擇或拍攝練習／比賽短片（最高支援 2GB）</div>
             <input type="file" id="aiVideoInput" accept="video/*" class="hidden" />
           </label>
           <button id="aiAnalyzeBtn" type="button" disabled
@@ -215,7 +216,7 @@
         <!-- Video Preview & Progress -->
         <div id="aiVideoPreviewWrap" class="hidden space-y-2">
           <video id="aiVideoPreview" controls playsinline class="w-full max-h-64 rounded-2xl bg-slate-900"></video>
-          <div id="aiResultBox" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900 space-y-1"></div>
+          <div id="aiResultBox" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900 space-y-1.5"></div>
         </div>
       </div>
 
@@ -227,7 +228,7 @@
             <div>
               <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-800 text-white font-black text-sm mr-1">◎</span>
               <span class="font-extrabold text-sm sm:text-base text-emerald-900">Target Zone</span>
-              <p class="text-[11px] font-medium text-emerald-700 mt-0.5 zh-hint">命中目標</p>
+              <p class="text-[11px] font-medium text-emerald-700 mt-0.5 zh-hint">命中目標／致勝球</p>
             </div>
             <input type="number" min="0" inputmode="numeric" id="inputTarget" value="0"
               class="w-14 text-center font-black text-2xl text-emerald-900 bg-emerald-50 rounded-xl py-1 border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
@@ -248,7 +249,7 @@
             <div>
               <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-green-500 text-white font-black text-sm mr-1">○</span>
               <span class="font-extrabold text-sm sm:text-base text-green-800">Good / In</span>
-              <p class="text-[11px] font-medium text-green-600 mt-0.5 zh-hint">界內</p>
+              <p class="text-[11px] font-medium text-green-600 mt-0.5 zh-hint">界內（穩健回球）</p>
             </div>
             <input type="number" min="0" inputmode="numeric" id="inputGood" value="0"
               class="w-14 text-center font-black text-2xl text-green-800 bg-green-50 rounded-xl py-1 border border-green-200 focus:outline-none focus:ring-2 focus:ring-green-500" />
@@ -269,7 +270,7 @@
             <div>
               <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500 text-white font-black text-xs mr-1">✕</span>
               <span class="font-extrabold text-sm sm:text-base text-red-700">Net / Out</span>
-              <p class="text-[11px] font-medium text-red-500 mt-0.5 zh-hint">落網／界外</p>
+              <p class="text-[11px] font-medium text-red-500 mt-0.5 zh-hint">落網／界外失誤</p>
             </div>
             <input type="number" min="0" inputmode="numeric" id="inputMiss" value="0"
               class="w-14 text-center font-black text-2xl text-red-700 bg-red-50 rounded-xl py-1 border border-red-200 focus:outline-none focus:ring-2 focus:ring-red-500" />
@@ -290,7 +291,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-extrabold text-slate-900 text-sm sm:text-base">Shot Type <span class="text-xs font-bold text-court-700">(每日每項 6 組 × 10 球)</span></h2>
-            <p class="text-xs text-slate-500 zh-hint">擊球項目（滿 6 組後自動變灰鎖定）</p>
+            <p class="text-xs text-slate-500 zh-hint">擊球項目（滿 6 組後自動變灰鎖定；選「對打」可啟用 AI 比賽分析）</p>
           </div>
           <div class="flex items-center gap-2">
             <label for="logDate" class="text-xs font-bold text-slate-500">Date</label>
@@ -300,6 +301,13 @@
         </div>
 
         <div id="shotTypePills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+
+        <!-- Custom Shot Type Input (shown when "Other" is selected) -->
+        <div id="customShotWrap" class="hidden pt-1">
+          <label for="customShotInput" class="block text-xs font-bold text-court-800 mb-1">請輸入自訂訓練項目名稱：</label>
+          <input type="text" id="customShotInput" placeholder="例如：截擊練習 Volley / 高壓殺球 Smash / 步法訓練..."
+            class="w-full px-4 py-3 rounded-2xl bg-court-50 border-2 border-court-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-court-600" />
+        </div>
       </div>
 
       <!-- Drill / Ball Speed Selector -->
@@ -315,9 +323,9 @@
       <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-3">
         <div>
           <label for="logNotes" class="font-extrabold text-slate-900 text-sm sm:text-base block">Notes / Coach's tips (Optional)</label>
-          <p class="text-xs text-slate-500 zh-hint mb-2">本組小觀察（選填）</p>
-          <input type="text" id="logNotes" placeholder="e.g., Great follow-through! Keep racket head up..."
-            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500" />
+          <p class="text-xs text-slate-500 zh-hint mb-2">本組小觀察（選填；對打模式會自動填入 AI 致勝／落敗分析）</p>
+          <textarea id="logNotes" rows="3" placeholder="e.g., Great follow-through! Keep racket head up..."
+            class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-court-500"></textarea>
         </div>
 
         <button id="saveSetBtn"
@@ -389,7 +397,7 @@
       <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="mb-3">
           <h2 class="text-base font-extrabold text-slate-900">Total In (%) vs Target Hit (%)</h2>
-          <p class="text-xs text-slate-500">Compare Forehand, Backhand & Serve scores side by side!</p>
+          <p class="text-xs text-slate-500">Compare Forehand, Backhand, Serve & Match scores side by side!</p>
         </div>
         <div class="relative h-72 w-full">
           <canvas id="groupedColumnChart"></canvas>
@@ -483,7 +491,9 @@
       { id: 'Backhand (Cross-court)', short: 'BH (Cross)', zh: '反手（斜線）' },
       { id: 'Forehand & Backhand (Moving)', short: 'FH/BH Moving', zh: '正反手交替移動' },
       { id: 'Serve (Left / Ad)', short: 'Serve (L)', zh: '開波（左邊開）' },
-      { id: 'Serve (Right / Deuce)', short: 'Serve (R)', zh: '開波（右邊開）' }
+      { id: 'Serve (Right / Deuce)', short: 'Serve (R)', zh: '開波（右邊開）' },
+      { id: 'Match / Rally', short: 'Match/Rally', zh: '對打（比賽分析）' },
+      { id: 'Other', short: 'Other', zh: '其他（自訂項目）' }
     ];
 
     const DRILLS = [
@@ -566,6 +576,20 @@
       confirmCallback = null;
     }
 
+    function updateAiModeUI() {
+      const badge = document.getElementById('aiModeBadge');
+      const desc = document.getElementById('aiModeDesc');
+      if (selectedShotType === 'Match / Rally') {
+        badge.textContent = '🏆 比賽／對打分析模式';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        desc.textContent = '支援 3 分鐘+ 比賽短片！AI 會統計擊球成功率，並分析「致勝關鍵」與「落敗／失誤原因」自動填入備註。';
+      } else {
+        badge.textContent = '練習模式';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+        desc.textContent = '支援 200MB+ 原畫質練習短片（建議 Wi-Fi 環境上載），AI 初判後會自動填入下方數字。';
+      }
+    }
+
     // =========================================
     // AI VIDEO ANALYZER (GEMINI FILES API)
     // =========================================
@@ -590,7 +614,7 @@
       }
       const input = document.getElementById('aiVideoInput');
       if (input) input.value = '';
-      document.getElementById('aiVideoLabel').textContent = '🎥 點此選擇或拍攝練習短片（最高支援 2GB）';
+      document.getElementById('aiVideoLabel').textContent = '🎥 點此選擇或拍攝練習／比賽短片（最高支援 2GB）';
       const preview = document.getElementById('aiVideoPreview');
       if (preview) {
         preview.pause();
@@ -683,7 +707,7 @@
         return;
       }
       if (!selectedVideoFile) {
-        showToast('請先選擇練習短片', '⚠️');
+        showToast('請先選擇短片', '⚠️');
         return;
       }
       if (selectedVideoFile.size > MAX_FILE_API_BYTES) {
@@ -691,6 +715,7 @@
         return;
       }
 
+      const isMatchMode = selectedShotType === 'Match / Rally';
       const btn = document.getElementById('aiAnalyzeBtn');
       const resultBox = document.getElementById('aiResultBox');
       btn.disabled = true;
@@ -698,7 +723,7 @@
       resultBox.classList.remove('hidden');
 
       try {
-        resultBox.innerHTML = '⏳ <b>步驟 1/3：</b>正在連線 Gemini Files API 準備上傳大影片…';
+        resultBox.innerHTML = '⏳ <b>步驟 1/3：</b>正在連線 Gemini Files API 準備上傳影片…';
         const uploadedFile = await uploadFileToGeminiFilesApi(selectedVideoFile, apiKey, (msg) => {
           resultBox.innerHTML = `⏳ <b>步驟 1/3：</b>${msg}`;
         });
@@ -707,8 +732,29 @@
           resultBox.innerHTML = `⏳ <b>步驟 2/3：</b>${msg}`;
         });
 
-        resultBox.innerHTML = '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 3.5 Flash-Lite 正在逐球判別落點中…';
-        const prompt = `You are a tennis practice referee. Watch this practice video carefully and count every practice shot attempted by the player.
+        resultBox.innerHTML = isMatchMode
+          ? '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 3.5 Flash-Lite 正在分析比賽擊球成功率、致勝與落敗原因…'
+          : '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 3.5 Flash-Lite 正在逐球判別落點中…';
+
+        const prompt = isMatchMode
+          ? `You are a professional junior tennis coach analyzing a match/rally video (~3 minutes) of a young player.
+Watch carefully and count every shot attempted by the player (focus on the main player).
+Classify each shot into:
+1. "target": winning shot, great placement, or shot that puts the opponent in clear trouble.
+2. "good": ball lands safely in bounds (solid rally ball).
+3. "miss": ball hits the net or lands out of bounds (unforced/forced error).
+
+Also analyze the tactical & technical reasons behind winning points and losing points.
+Return ONLY a valid JSON object (no markdown, no backticks) in this exact format:
+{
+  "target": number,
+  "good": number,
+  "miss": number,
+  "winners": "concise summary in Traditional Chinese explaining why points were won (e.g., deep forehand, good movement)",
+  "errors": "concise summary in Traditional Chinese explaining why points were lost (e.g., late preparation, hitting into net)",
+  "summary": "overall shot consistency & 1 actionable coaching tip in Traditional Chinese"
+}`
+          : `You are a tennis practice referee. Watch this practice video carefully and count every practice shot attempted by the player.
 Classify each shot into exactly one of these 3 categories:
 1. "target": ball lands in bounds AND hits or lands inside the marked target zone/cone/marker.
 2. "good": ball lands in bounds (good/in) on the opponent's side, but misses the target zone.
@@ -755,13 +801,30 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         document.getElementById('inputMiss').value = m;
         updateLiveSummary();
 
-        resultBox.innerHTML = `
-          <div class="font-bold">✅ AI 初判完成（已自動填入下方計數器）：</div>
-          <div>命中目標 ◎ <b>${t}</b> ｜ 界內 ○ <b>${g}</b> ｜ 落網／界外 ✕ <b>${m}</b></div>
-          <div class="text-indigo-700 mt-1">${parsed.summary || '請目測覆核一次，可用 +1 / -1 微調後再按 Save。'}</div>
-          <div class="text-[10px] text-slate-400 mt-1">※ 雲端暫存檔案會在 48 小時後由 Google 自動刪除。</div>
-        `;
-        showToast('AI 判別完成，已填入數字！', '🤖');
+        if (isMatchMode) {
+          const winners = parsed.winners || '未偵測到明顯致勝原因';
+          const errors = parsed.errors || '未偵測到明顯失誤原因';
+          const tip = parsed.summary || '';
+          const noteText = `【致勝原因】${winners}\n【落敗原因】${errors}${tip ? `\n【教練建議】${tip}` : ''}`;
+          document.getElementById('logNotes').value = noteText;
+
+          resultBox.innerHTML = `
+            <div class="font-bold text-amber-800">🏆 AI 比賽分析完成（已填入計數器與 Notes 備註）：</div>
+            <div>致勝/目標 ◎ <b>${t}</b> ｜ 穩健界內 ○ <b>${g}</b> ｜ 失誤/落網 ✕ <b>${m}</b></div>
+            <div class="text-emerald-800 mt-1"><b>✅ 致勝關鍵：</b>${winners}</div>
+            <div class="text-red-700"><b>❌ 落敗／失誤原因：</b>${errors}</div>
+            ${tip ? `<div class="text-indigo-700"><b>💡 建議：</b>${tip}</div>` : ''}
+            <div class="text-[10px] text-slate-400 mt-1">※ 雲端暫存檔案會在 48 小時後由 Google 自動刪除。</div>
+          `;
+        } else {
+          resultBox.innerHTML = `
+            <div class="font-bold">✅ AI 初判完成（已自動填入下方計數器）：</div>
+            <div>命中目標 ◎ <b>${t}</b> ｜ 界內 ○ <b>${g}</b> ｜ 落網／界外 ✕ <b>${m}</b></div>
+            <div class="text-indigo-700 mt-1">${parsed.summary || '請目測覆核一次，可用 +1 / -1 微調後再按 Save。'}</div>
+            <div class="text-[10px] text-slate-400 mt-1">※ 雲端暫存檔案會在 48 小時後由 Google 自動刪除。</div>
+          `;
+        }
+        showToast(isMatchMode ? 'AI 比賽分析完成！已填入備註' : 'AI 判別完成，已填入數字！', '🤖');
       } catch (err) {
         console.error(err);
         resultBox.innerHTML = `<span class="text-red-600 font-bold">❌ 分析失敗：</span>${err.message || '請檢查 API Key 或 VPN 網路連線'}`;
@@ -845,6 +908,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
     }
 
     function getCompletedSetsForDate(shotTypeId, dateStr) {
+      if (shotTypeId === 'Other') return 0; // Other allows unlimited custom entries
       return records.filter(r => normalizeDate(r.date) === dateStr && r.shotType === shotTypeId).length;
     }
 
@@ -854,7 +918,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
     function renderSelectors() {
       const currentDate = document.getElementById('logDate').value || getTodayISO();
       const currentDone = getCompletedSetsForDate(selectedShotType, currentDate);
-      if (currentDone >= MAX_SETS_PER_DAY) {
+      if (selectedShotType !== 'Other' && currentDone >= MAX_SETS_PER_DAY) {
         const nextAvailable = SHOT_TYPES.find(st => getCompletedSetsForDate(st.id, currentDate) < MAX_SETS_PER_DAY);
         if (nextAvailable) selectedShotType = nextAvailable.id;
       }
@@ -862,8 +926,9 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       const shotContainer = document.getElementById('shotTypePills');
       shotContainer.innerHTML = SHOT_TYPES.map(st => {
         const done = getCompletedSetsForDate(st.id, currentDate);
-        const remaining = Math.max(0, MAX_SETS_PER_DAY - done);
-        const isCompleted = remaining === 0;
+        const isOther = st.id === 'Other';
+        const remaining = isOther ? MAX_SETS_PER_DAY : Math.max(0, MAX_SETS_PER_DAY - done);
+        const isCompleted = !isOther && remaining === 0;
         const active = st.id === selectedShotType && !isCompleted;
 
         const btnClass = isCompleted
@@ -878,6 +943,12 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
             ? 'bg-white/20 text-white'
             : 'bg-court-100 text-court-800';
 
+        const badgeText = isOther
+          ? '可自行輸入名稱'
+          : isCompleted
+            ? '✓ 今日已完成 (6/6 組)'
+            : `剩餘 ${remaining} / ${MAX_SETS_PER_DAY} 組`;
+
         return `
           <button type="button" data-shot="${st.id}" ${isCompleted ? 'disabled' : ''}
             class="shot-pill tap-card text-left px-3.5 py-3 rounded-2xl border-2 transition flex flex-col justify-between gap-1.5 ${btnClass}">
@@ -887,7 +958,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
             </div>
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold ${badgeClass}">
-                ${isCompleted ? '✓ 今日已完成 (6/6 組)' : `剩餘 ${remaining} / ${MAX_SETS_PER_DAY} 組`}
+                ${badgeText}
               </span>
             </div>
           </button>
@@ -899,8 +970,13 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
           selectedShotType = btn.dataset.shot;
           renderSelectors();
           updateSaveButtonState();
+          updateAiModeUI();
         });
       });
+
+      // Toggle custom shot name input
+      const customWrap = document.getElementById('customShotWrap');
+      customWrap.classList.toggle('hidden', selectedShotType !== 'Other');
 
       const drillContainer = document.getElementById('drillPills');
       drillContainer.innerHTML = DRILLS.map(d => {
@@ -937,6 +1013,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
 
       applyLanguageHints();
       updateSaveButtonState();
+      updateAiModeUI();
     }
 
     function updateSaveButtonState() {
@@ -944,7 +1021,10 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       const done = getCompletedSetsForDate(selectedShotType, currentDate);
       const btn = document.getElementById('saveSetBtn');
       const txt = document.getElementById('saveSetBtnText');
-      if (done >= MAX_SETS_PER_DAY) {
+      if (selectedShotType === 'Other') {
+        btn.disabled = false;
+        txt.textContent = 'Save Custom Set · 儲存自訂項目';
+      } else if (done >= MAX_SETS_PER_DAY) {
         btn.disabled = true;
         txt.textContent = '今日所有項目皆已完成 (6/6 組)';
       } else {
@@ -956,7 +1036,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
     function applyLanguageHints() {
       document.querySelectorAll('.zh-hint').forEach(el => el.classList.toggle('hidden', !showZhHints));
       document.getElementById('langBadge').textContent = showZhHints ? 'EN / 中' : 'EN Only';
-      document.getElementById('headerSubtitle').textContent = showZhHints ? 'FH / BH / Serve · 正／反手／開波' : 'FH / BH / Serve';
+      document.getElementById('headerSubtitle').textContent = showZhHints ? 'FH / BH / Serve / Match · 正／反手／開波／對打' : 'FH / BH / Serve / Match';
     }
 
     function getCounters() {
@@ -1021,15 +1101,17 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
 
     function renderStatsDashboard() {
       const filtered = getFilteredRecords();
+      const knownIds = SHOT_TYPES.filter(st => st.id !== 'Other').map(st => st.id);
       const agg = {};
-      SHOT_TYPES.forEach(st => { agg[st.id] = { target: 0, good: 0, miss: 0 }; });
+      knownIds.forEach(id => { agg[id] = { target: 0, good: 0, miss: 0 }; });
       let grandT = 0, grandG = 0, grandM = 0;
 
       filtered.forEach(r => {
-        if (!agg[r.shotType]) agg[r.shotType] = { target: 0, good: 0, miss: 0 };
-        agg[r.shotType].target += r.target || 0;
-        agg[r.shotType].good += r.good || 0;
-        agg[r.shotType].miss += r.miss || 0;
+        const key = knownIds.includes(r.shotType) ? r.shotType : r.shotType;
+        if (!agg[key]) agg[key] = { target: 0, good: 0, miss: 0 };
+        agg[key].target += r.target || 0;
+        agg[key].good += r.good || 0;
+        agg[key].miss += r.miss || 0;
         grandT += r.target || 0; grandG += r.good || 0; grandM += r.miss || 0;
       });
 
@@ -1038,13 +1120,14 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       document.getElementById('kpiInPct').textContent = `${grandStats.inRate}%`;
       document.getElementById('kpiTargetPct').textContent = `${grandStats.targetRate}%`;
 
+      const displayKeys = Object.keys(agg);
       const tbody = document.getElementById('summaryTableBody');
-      tbody.innerHTML = SHOT_TYPES.map(st => {
-        const d = agg[st.id];
+      tbody.innerHTML = displayKeys.map(id => {
+        const d = agg[id];
         const s = calcStats(d.target, d.good, d.miss);
         return `
           <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-3 px-4 font-bold text-slate-800">${st.id}</td>
+            <td class="py-3 px-4 font-bold text-slate-800">${id}</td>
             <td class="py-3 px-2 text-center font-semibold text-emerald-800">${d.target}</td>
             <td class="py-3 px-2 text-center font-semibold text-green-700">${d.good}</td>
             <td class="py-3 px-2 text-center font-semibold text-red-600">${d.miss}</td>
@@ -1065,10 +1148,13 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         </tr>
       `;
 
-      const labels = SHOT_TYPES.map(st => st.short);
+      const labels = displayKeys.map(id => {
+        const found = SHOT_TYPES.find(st => st.id === id);
+        return found ? found.short : id;
+      });
       const targetPctArr = [], goodPctArr = [], missPctArr = [], totalInPctArr = [];
-      SHOT_TYPES.forEach(st => {
-        const d = agg[st.id];
+      displayKeys.forEach(id => {
+        const d = agg[id];
         const total = d.target + d.good + d.miss;
         if (total === 0) { targetPctArr.push(0); goodPctArr.push(0); missPctArr.push(0); totalInPctArr.push(0); }
         else {
@@ -1170,7 +1256,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
                 <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Target: ${s.targetRate}%</span>
               </div>
             </div>
-            ${r.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">📝 ${r.notes}</p>` : ''}
+            ${r.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 whitespace-pre-line">📝 ${r.notes}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -1300,16 +1386,27 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
 
       document.getElementById('saveSetBtn').addEventListener('click', async () => {
         const currentDate = document.getElementById('logDate').value || getTodayISO();
-        if (getCompletedSetsForDate(selectedShotType, currentDate) >= MAX_SETS_PER_DAY) {
+        let finalShotType = selectedShotType;
+
+        if (selectedShotType === 'Other') {
+          const customName = document.getElementById('customShotInput').value.trim();
+          if (!customName) {
+            showToast('請先輸入自訂訓練項目名稱！', '⚠️');
+            document.getElementById('customShotInput').focus();
+            return;
+          }
+          finalShotType = customName;
+        } else if (getCompletedSetsForDate(selectedShotType, currentDate) >= MAX_SETS_PER_DAY) {
           showToast('此項目今日已達成 6 組！', '⚠️'); return;
         }
+
         const c = getCounters();
         const total = c.target + c.good + c.miss;
         if (total === 0) { showToast('請先按 +1 紀錄至少 1 球！', '⚠️'); return; }
         const entry = {
           id: 'rec-' + Date.now(),
           date: currentDate,
-          shotType: selectedShotType,
+          shotType: finalShotType,
           drill: selectedDrill,
           target: c.target,
           good: c.good,
@@ -1324,8 +1421,9 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         if (entry.date > fTo.value) fTo.value = entry.date;
         resetCounters();
         document.getElementById('logNotes').value = '';
+        document.getElementById('customShotInput').value = '';
         renderSelectors();
-        showToast(`已儲存第 ${getCompletedSetsForDate(entry.shotType, entry.date)} 組 (${total} 球)！`, '💾');
+        showToast(`已儲存「${finalShotType}」(${total} 球)！`, '💾');
         await postToGoogleSheet({ action: 'add', record: entry });
       });
 
