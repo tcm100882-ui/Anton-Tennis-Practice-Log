@@ -570,6 +570,28 @@
         : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
     }
 
+    function resetAiVideo() {
+      selectedVideoFile = null;
+      if (videoObjectUrl) {
+        URL.revokeObjectURL(videoObjectUrl);
+        videoObjectUrl = null;
+      }
+      const input = document.getElementById('aiVideoInput');
+      if (input) input.value = '';
+      document.getElementById('aiVideoLabel').textContent = '🎥 點此選擇或拍攝練習短片（最高支援 2GB）';
+      const preview = document.getElementById('aiVideoPreview');
+      if (preview) {
+        preview.pause();
+        preview.removeAttribute('src');
+        preview.load();
+      }
+      document.getElementById('aiVideoPreviewWrap').classList.add('hidden');
+      const resultBox = document.getElementById('aiResultBox');
+      resultBox.classList.add('hidden');
+      resultBox.innerHTML = '';
+      document.getElementById('aiAnalyzeBtn').disabled = true;
+    }
+
     async function uploadFileToGeminiFilesApi(file, apiKey, onProgress) {
       const mimeType = file.type || 'video/mp4';
       const fileSize = file.size;
@@ -940,6 +962,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       document.getElementById('inputGood').value = 0;
       document.getElementById('inputMiss').value = 0;
       updateLiveSummary();
+      resetAiVideo();
     }
 
     function switchTab(tabName) {
@@ -1253,7 +1276,7 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
 
       document.getElementById('resetCountersBtn').addEventListener('click', () => {
         resetCounters();
-        showToast('Counters reset to 0', '↺');
+        showToast('已歸零並清空短片', '↺');
       });
 
       document.getElementById('saveSetBtn').addEventListener('click', async () => {
