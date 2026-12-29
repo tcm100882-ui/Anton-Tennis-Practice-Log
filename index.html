@@ -75,6 +75,34 @@
     </div>
   </div>
 
+  <!-- AI API Key Settings Modal -->
+  <div id="aiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div>
+        <h3 class="text-lg font-bold text-slate-900">設定 Gemini API Key</h3>
+        <p class="text-xs text-slate-500 mt-1">
+          金鑰僅儲存在你目前這部裝置的瀏覽器（localStorage），不會上傳到 GitHub，可放心使用。
+        </p>
+      </div>
+      <div>
+        <label for="aiKeyInput" class="block text-xs font-bold text-slate-600 mb-1">Gemini API Key</label>
+        <input type="password" id="aiKeyInput" placeholder="AIza..."
+          class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex gap-2">
+        <button id="aiKeyClear" class="px-4 py-3 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm transition">
+          清除
+        </button>
+        <button id="aiKeyCancel" class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+          取消
+        </button>
+        <button id="aiKeySave" class="flex-1 py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md transition">
+          儲存金鑰
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -154,6 +182,40 @@
             <div id="liveTargetPct" class="text-2xl sm:text-4xl font-black leading-none">0%</div>
             <div class="text-[11px] sm:text-xs font-semibold text-court-100 mt-1">Target Hit (%)</div>
           </div>
+        </div>
+      </div>
+
+      <!-- AI VIDEO ANALYZER CARD (FILES API - UP TO 2GB) -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-200/80 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
+              <span>🤖</span> AI 短片輔助數球
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Files API 最高 2GB</span>
+              <span id="aiKeyBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">未設定 Key</span>
+            </h2>
+            <p class="text-xs text-slate-500 zh-hint">支援 200MB+ 原畫質練習短片（建議 Wi-Fi 環境上載），AI 初判後會自動填入下方數字</p>
+          </div>
+          <button id="openAiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">
+            ⚙️ 設定 API Key
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <label for="aiVideoInput" class="flex-1 cursor-pointer border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl px-4 py-3 text-center transition">
+            <div class="text-sm font-bold text-indigo-700" id="aiVideoLabel">🎥 點此選擇或拍攝練習短片（最高支援 2GB）</div>
+            <input type="file" id="aiVideoInput" accept="video/*" class="hidden" />
+          </label>
+          <button id="aiAnalyzeBtn" type="button" disabled
+            class="tap-card px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md shadow-indigo-600/20 transition disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed shrink-0">
+            ✨ 開始 AI 判別
+          </button>
+        </div>
+
+        <!-- Video Preview & Progress -->
+        <div id="aiVideoPreviewWrap" class="hidden space-y-2">
+          <video id="aiVideoPreview" controls playsinline class="w-full max-h-64 rounded-2xl bg-slate-900"></video>
+          <div id="aiResultBox" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900 space-y-1"></div>
         </div>
       </div>
 
@@ -237,9 +299,7 @@
           </div>
         </div>
 
-        <div id="shotTypePills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          <!-- Populated by JS -->
-        </div>
+        <div id="shotTypePills" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
       <!-- Drill / Ball Speed Selector -->
@@ -248,9 +308,7 @@
           <h2 class="font-extrabold text-slate-900 text-sm sm:text-base">Drill / Ball Speed</h2>
           <p class="text-xs text-slate-500 zh-hint">訓練方案 / 球速</p>
         </div>
-        <div id="drillPills" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <!-- Populated by JS -->
-        </div>
+        <div id="drillPills" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
       </div>
 
       <!-- Notes & Save Button -->
@@ -274,8 +332,6 @@
     <!-- TAB 2: STATS & CHARTS (DASHBOARD)          -->
     <!-- ========================================== -->
     <section id="tab-stats" class="tab-panel hidden space-y-4">
-
-      <!-- Filters Bar -->
       <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div>
@@ -298,7 +354,6 @@
         </div>
       </div>
 
-      <!-- Top KPI Cards -->
       <div class="grid grid-cols-3 gap-3">
         <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm text-center">
           <div id="kpiTotal" class="text-2xl sm:text-4xl font-black text-slate-900">0</div>
@@ -314,7 +369,6 @@
         </div>
       </div>
 
-      <!-- Chart 1: 100% Stacked Horizontal Bar Chart -->
       <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
@@ -332,7 +386,6 @@
         </div>
       </div>
 
-      <!-- Chart 2: Grouped Column Chart -->
       <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
         <div class="mb-3">
           <h2 class="text-base font-extrabold text-slate-900">Total In (%) vs Target Hit (%)</h2>
@@ -343,7 +396,6 @@
         </div>
       </div>
 
-      <!-- Summary Table -->
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <h2 class="text-base font-extrabold text-slate-900">Summary Table</h2>
@@ -415,13 +467,14 @@
     Chart.register(ChartDataLabels);
 
     // =========================================
-    // CONFIG: GOOGLE SHEET SYNC & DAILY LIMITS
+    // CONFIG
     // =========================================
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXHpZU4YPAM7h8kcExRKMMICMAvlg5Ar73C_8SeenIWqZX1S-CljD7Xv1gzAElC5cHQw/exec';
-
     const STORAGE_KEY = 'tennis_practice_log_v2';
+    const AI_KEY_STORAGE = 'tennis_gemini_api_key_v1';
     const MAX_SETS_PER_DAY = 6;
     const SHOTS_PER_SET = 10;
+    const MAX_FILE_API_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
 
     const SHOT_TYPES = [
       { id: 'Forehand (Down the line)', short: 'FH (Line)', zh: '正手（直線）' },
@@ -440,9 +493,6 @@
       { id: 'Rally / Serve', zh: '對抽／發球練習' }
     ];
 
-    // =========================================
-    // STATE
-    // =========================================
     let records = [];
     let selectedShotType = SHOT_TYPES[0].id;
     let selectedDrill = DRILLS[0].id;
@@ -450,6 +500,8 @@
     let stackedChartInstance = null;
     let columnChartInstance = null;
     let confirmCallback = null;
+    let selectedVideoFile = null;
+    let videoObjectUrl = null;
 
     // =========================================
     // UTILITIES
@@ -461,6 +513,10 @@
       return local.toISOString().slice(0, 10);
     }
 
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     function showToast(msg, icon = '✅') {
       const toast = document.getElementById('toast');
       document.getElementById('toastMsg').textContent = msg;
@@ -470,20 +526,15 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', '-translate-y-2');
         toast.classList.remove('opacity-100', 'translate-y-0');
-      }, 2600);
+      }, 2800);
     }
 
     function setSyncStatus(mode, text) {
       const el = document.getElementById('syncStatus');
-      if (mode === 'ok') {
-        el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
-      } else if (mode === 'syncing') {
-        el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700';
-      } else if (mode === 'err') {
-        el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700';
-      } else {
-        el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
-      }
+      if (mode === 'ok') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+      else if (mode === 'syncing') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700';
+      else if (mode === 'err') el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700';
+      else el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
       el.textContent = text;
     }
 
@@ -504,6 +555,195 @@
     }
 
     // =========================================
+    // AI VIDEO ANALYZER (GEMINI FILES API)
+    // =========================================
+    function getAiKey() {
+      try { return (localStorage.getItem(AI_KEY_STORAGE) || '').trim(); } catch { return ''; }
+    }
+
+    function updateAiKeyBadge() {
+      const badge = document.getElementById('aiKeyBadge');
+      const hasKey = !!getAiKey();
+      badge.textContent = hasKey ? '已設定 Key' : '未設定 Key';
+      badge.className = hasKey
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+    }
+
+    async function uploadFileToGeminiFilesApi(file, apiKey, onProgress) {
+      const mimeType = file.type || 'video/mp4';
+      const fileSize = file.size;
+
+      // Step 1: Start resumable upload session
+      const initUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`;
+      const initRes = await fetch(initUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': String(fileSize),
+          'X-Goog-Upload-Header-Content-Type': mimeType,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          file: { display_name: file.name || `tennis_${Date.now()}.mp4` }
+        })
+      });
+
+      if (!initRes.ok) {
+        const errText = await initRes.text().catch(() => '');
+        throw new Error(`初始化上載失敗 (${initRes.status})：${errText || '請檢查 API Key 或 VPN 連線'}`);
+      }
+
+      const uploadUrl = initRes.headers.get('X-Goog-Upload-URL') || initRes.headers.get('x-goog-upload-url');
+      if (!uploadUrl) {
+        throw new Error('伺服器未回傳上載網址（X-Goog-Upload-URL）');
+      }
+
+      // Step 2: Upload actual video bytes directly (no base64 memory spike!)
+      if (onProgress) onProgress(`正在上傳影片 (${(fileSize / (1024 * 1024)).toFixed(1)} MB) 至 Google 雲端，請勿關閉網頁…`);
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Offset': '0',
+          'X-Goog-Upload-Command': 'upload, finalize',
+          'Content-Type': mimeType
+        },
+        body: file
+      });
+
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok || !uploadData.file) {
+        throw new Error(uploadData?.error?.message || `影片上載失敗 (${uploadRes.status})`);
+      }
+
+      return uploadData.file;
+    }
+
+    async function waitForFileActive(fileInfo, apiKey, onProgress) {
+      let current = fileInfo;
+      const maxAttempts = 60; // up to ~3 minutes
+      for (let i = 0; i < maxAttempts; i++) {
+        const state = current.state;
+        if (state === 'ACTIVE') return current;
+        if (state === 'FAILED') throw new Error('Gemini 影片處理失敗，請嘗試換一段影片');
+
+        if (onProgress) {
+          onProgress(`影片已上傳，等待 Gemini 轉碼處理中（狀態：${state || 'PROCESSING'}，第 ${i + 1} 次檢查）…`);
+        }
+        await sleep(3000);
+
+        const checkRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${current.name}?key=${encodeURIComponent(apiKey)}`);
+        if (!checkRes.ok) {
+          throw new Error(`檢查影片處理狀態失敗 (${checkRes.status})`);
+        }
+        current = await checkRes.json();
+      }
+      throw new Error('影片處理逾時，請稍後再試');
+    }
+
+    async function analyzeVideoWithGemini() {
+      const apiKey = getAiKey();
+      if (!apiKey) {
+        document.getElementById('aiKeyModal').classList.remove('hidden');
+        document.getElementById('aiKeyModal').classList.add('flex');
+        showToast('請先輸入 Gemini API Key！', '🔑');
+        return;
+      }
+      if (!selectedVideoFile) {
+        showToast('請先選擇練習短片', '⚠️');
+        return;
+      }
+      if (selectedVideoFile.size > MAX_FILE_API_BYTES) {
+        showToast('影片超過 Gemini Files API 單檔 2GB 上限', '⚠️');
+        return;
+      }
+
+      const btn = document.getElementById('aiAnalyzeBtn');
+      const resultBox = document.getElementById('aiResultBox');
+      btn.disabled = true;
+      btn.textContent = '⏳ 處理中...';
+      resultBox.classList.remove('hidden');
+
+      try {
+        // 1. Upload via Files API (supports >200MB up to 2GB)
+        resultBox.innerHTML = '⏳ <b>步驟 1/3：</b>正在連線 Gemini Files API 準備上傳大影片…';
+        const uploadedFile = await uploadFileToGeminiFilesApi(selectedVideoFile, apiKey, (msg) => {
+          resultBox.innerHTML = `⏳ <b>步驟 1/3：</b>${msg}`;
+        });
+
+        // 2. Poll until file state is ACTIVE
+        const activeFile = await waitForFileActive(uploadedFile, apiKey, (msg) => {
+          resultBox.innerHTML = `⏳ <b>步驟 2/3：</b>${msg}`;
+        });
+
+        // 3. Call generateContent with file_data URI
+        resultBox.innerHTML = '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 2.5 Flash 正在逐球判別落點中…';
+        const prompt = `You are a tennis practice referee. Watch this practice video carefully and count every practice shot attempted by the player.
+Classify each shot into exactly one of these 3 categories:
+1. "target": ball lands in bounds AND hits or lands inside the marked target zone/cone/marker.
+2. "good": ball lands in bounds (good/in) on the opponent's side, but misses the target zone.
+3. "miss": ball hits the net or lands out of bounds.
+
+Return ONLY a valid JSON object (no markdown, no backticks) in this exact format:
+{"target": number, "good": number, "miss": number, "summary": "brief note in Traditional Chinese describing what you saw and reminding the user to double-check"}`;
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  file_data: {
+                    mime_type: activeFile.mimeType || selectedVideoFile.type || 'video/mp4',
+                    file_uri: activeFile.uri
+                  }
+                },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error?.message || 'API 判別失敗');
+        }
+
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleaned = text.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+
+        const t = Math.max(0, parseInt(parsed.target, 10) || 0);
+        const g = Math.max(0, parseInt(parsed.good, 10) || 0);
+        const m = Math.max(0, parseInt(parsed.miss, 10) || 0);
+
+        document.getElementById('inputTarget').value = t;
+        document.getElementById('inputGood').value = g;
+        document.getElementById('inputMiss').value = m;
+        updateLiveSummary();
+
+        resultBox.innerHTML = `
+          <div class="font-bold">✅ AI 初判完成（已自動填入下方計數器）：</div>
+          <div>命中目標 ◎ <b>${t}</b> ｜ 界內 ○ <b>${g}</b> ｜ 落網／界外 ✕ <b>${m}</b></div>
+          <div class="text-indigo-700 mt-1">${parsed.summary || '請目測覆核一次，可用 +1 / -1 微調後再按 Save。'}</div>
+          <div class="text-[10px] text-slate-400 mt-1">※ 雲端暫存檔案會在 48 小時後由 Google 自動刪除。</div>
+        `;
+        showToast('AI 判別完成，已填入數字！', '🤖');
+      } catch (err) {
+        console.error(err);
+        resultBox.innerHTML = `<span class="text-red-600 font-bold">❌ 分析失敗：</span>${err.message || '請檢查 API Key 或 VPN 網路連線'}`;
+        showToast('AI 分析失敗', '❌');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ 開始 AI 判別';
+      }
+    }
+
+    // =========================================
     // STORAGE & GOOGLE SHEET SYNC
     // =========================================
     function loadLocalRecords() {
@@ -511,30 +751,18 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            records = parsed;
-            return;
-          }
+          if (Array.isArray(parsed)) { records = parsed; return; }
         }
-      } catch (e) {
-        console.warn('localStorage read error', e);
-      }
+      } catch (e) {}
       records = [];
     }
 
     function saveLocalRecords() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      } catch (e) {
-        console.warn('localStorage write error', e);
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
     }
 
     async function fetchFromGoogleSheet() {
-      if (!GOOGLE_SCRIPT_URL) {
-        setSyncStatus('local', '● 未設定雲端網址');
-        return;
-      }
+      if (!GOOGLE_SCRIPT_URL) { setSyncStatus('local', '● 未設定雲端網址'); return; }
       setSyncStatus('syncing', '↻ 同步中...');
       try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'GET' });
@@ -586,11 +814,10 @@
     }
 
     // =========================================
-    // UI RENDERING: SELECTORS & DAILY PROGRESS
+    // UI RENDERING
     // =========================================
     function renderSelectors() {
       const currentDate = document.getElementById('logDate').value || getTodayISO();
-
       const currentDone = getCompletedSetsForDate(selectedShotType, currentDate);
       if (currentDone >= MAX_SETS_PER_DAY) {
         const nextAvailable = SHOT_TYPES.find(st => getCompletedSetsForDate(st.id, currentDate) < MAX_SETS_PER_DAY);
@@ -692,13 +919,9 @@
     }
 
     function applyLanguageHints() {
-      document.querySelectorAll('.zh-hint').forEach(el => {
-        el.classList.toggle('hidden', !showZhHints);
-      });
+      document.querySelectorAll('.zh-hint').forEach(el => el.classList.toggle('hidden', !showZhHints));
       document.getElementById('langBadge').textContent = showZhHints ? 'EN / 中' : 'EN Only';
-      document.getElementById('headerSubtitle').textContent = showZhHints
-        ? 'FH / BH / Serve · 正／反手／開波'
-        : 'FH / BH / Serve';
+      document.getElementById('headerSubtitle').textContent = showZhHints ? 'FH / BH / Serve · 正／反手／開波' : 'FH / BH / Serve';
     }
 
     function getCounters() {
@@ -724,9 +947,6 @@
       updateLiveSummary();
     }
 
-    // =========================================
-    // TABS NAVIGATION
-    // =========================================
     function switchTab(tabName) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
@@ -750,14 +970,10 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // =========================================
-    // STATS & CHARTS
-    // =========================================
     function getFilteredRecords() {
       const from = document.getElementById('filterFrom').value;
       const to = document.getElementById('filterTo').value;
       const drill = document.getElementById('filterDrill').value;
-
       return records.filter(r => {
         if (from && r.date < from) return false;
         if (to && r.date > to) return false;
@@ -768,10 +984,8 @@
 
     function renderStatsDashboard() {
       const filtered = getFilteredRecords();
-
       const agg = {};
       SHOT_TYPES.forEach(st => { agg[st.id] = { target: 0, good: 0, miss: 0 }; });
-
       let grandT = 0, grandG = 0, grandM = 0;
 
       filtered.forEach(r => {
@@ -779,9 +993,7 @@
         agg[r.shotType].target += r.target || 0;
         agg[r.shotType].good += r.good || 0;
         agg[r.shotType].miss += r.miss || 0;
-        grandT += r.target || 0;
-        grandG += r.good || 0;
-        grandM += r.miss || 0;
+        grandT += r.target || 0; grandG += r.good || 0; grandM += r.miss || 0;
       });
 
       const grandStats = calcStats(grandT, grandG, grandM);
@@ -801,12 +1013,10 @@
             <td class="py-3 px-2 text-center font-semibold text-red-600">${d.miss}</td>
             <td class="py-3 px-2 text-center font-extrabold text-slate-900">${s.total}</td>
             <td class="py-3 px-3 text-center font-black text-court-700 bg-court-50/50">${s.total > 0 ? s.inRate + '%' : ''}</td>
-            <td class="py-3 px-3 text-center font-black text-amber-700 bg-amber-50/50">${s.total > 0 ? s.targetRate + '%' : ''}</td>
+            <td class="py-3 px-3 text-center font-black text-amber-700 bg-amber-50/60">${s.total > 0 ? s.targetRate + '%' : ''}</td>
           </tr>
         `;
-      }).join('');
-
-      tbody.innerHTML += `
+      }).join('') + `
         <tr class="bg-slate-100/80 font-extrabold text-slate-900 border-t-2 border-slate-200">
           <td class="py-3 px-4">TOTAL</td>
           <td class="py-3 px-2 text-center text-emerald-900">${grandT}</td>
@@ -820,13 +1030,11 @@
 
       const labels = SHOT_TYPES.map(st => st.short);
       const targetPctArr = [], goodPctArr = [], missPctArr = [], totalInPctArr = [];
-
       SHOT_TYPES.forEach(st => {
         const d = agg[st.id];
         const total = d.target + d.good + d.miss;
-        if (total === 0) {
-          targetPctArr.push(0); goodPctArr.push(0); missPctArr.push(0); totalInPctArr.push(0);
-        } else {
+        if (total === 0) { targetPctArr.push(0); goodPctArr.push(0); missPctArr.push(0); totalInPctArr.push(0); }
+        else {
           targetPctArr.push(Math.round((d.target / total) * 100));
           goodPctArr.push(Math.round((d.good / total) * 100));
           missPctArr.push(Math.round((d.miss / total) * 100));
@@ -847,9 +1055,7 @@
           ]
         },
         options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
           scales: {
             x: { stacked: true, max: 100, ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } }, grid: { color: '#f1f5f9' } },
             y: { stacked: true, ticks: { font: { weight: '700', size: 12 }, color: '#1e293b' }, grid: { display: false } }
@@ -874,8 +1080,7 @@
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
+          responsive: true, maintainAspectRatio: false,
           scales: {
             y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { weight: '600', size: 11 } }, grid: { color: '#f1f5f9' } },
             x: { ticks: { font: { weight: '700', size: 11 }, color: '#1e293b' }, grid: { display: false } }
@@ -889,21 +1094,12 @@
       });
     }
 
-    // =========================================
-    // HISTORY & CSV EXPORT
-    // =========================================
     function renderHistory() {
       const list = document.getElementById('historyList');
       document.getElementById('historyCount').textContent = `${records.length} saved set${records.length === 1 ? '' : 's'}`;
 
       if (records.length === 0) {
-        list.innerHTML = `
-          <div class="bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300">
-            <div class="text-4xl mb-2">🎾</div>
-            <p class="font-bold text-slate-700">No practice sets yet</p>
-            <p class="text-xs text-slate-500 mt-1">Go to "Log Practice" to record your first set!</p>
-          </div>
-        `;
+        list.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300"><div class="text-4xl mb-2">🎾</div><p class="font-bold text-slate-700">No practice sets yet</p><p class="text-xs text-slate-500 mt-1">Go to "Log Practice" to record your first set!</p></div>`;
         return;
       }
 
@@ -926,7 +1122,6 @@
                 </svg>
               </button>
             </div>
-
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap gap-1.5 text-xs font-bold">
                 <span class="px-2.5 py-1 rounded-xl bg-emerald-800 text-white">◎ ${r.target || 0}</span>
@@ -938,7 +1133,6 @@
                 <span class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">Target: ${s.targetRate}%</span>
               </div>
             </div>
-
             ${r.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">📝 ${r.notes}</p>` : ''}
           </div>
         `;
@@ -960,26 +1154,12 @@
     }
 
     function exportToCsv() {
-      if (records.length === 0) {
-        showToast('No records to export', '⚠️');
-        return;
-      }
+      if (records.length === 0) { showToast('No records to export', '⚠️'); return; }
       const headers = ['Date', 'Shot Type', 'Drill / Ball Speed', '命中目標 (◎)', '界內 (○)', '落網／界外 (✕)', 'Total Shots', 'Total In (%)', 'Target Hit (%)', 'Notes'];
       const rows = records.map(r => {
         const s = calcStats(r.target || 0, r.good || 0, r.miss || 0);
         const safeNotes = `"${(r.notes || '').replace(/"/g, '""')}"`;
-        return [
-          r.date,
-          `"${r.shotType}"`,
-          `"${r.drill}"`,
-          r.target || 0,
-          r.good || 0,
-          r.miss || 0,
-          s.total,
-          `${s.inRate}%`,
-          `${s.targetRate}%`,
-          safeNotes
-        ].join(',');
+        return [r.date, `"${r.shotType}"`, `"${r.drill}"`, r.target || 0, r.good || 0, r.miss || 0, s.total, `${s.inRate}%`, `${s.targetRate}%`, safeNotes].join(',');
       });
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -995,10 +1175,11 @@
     }
 
     // =========================================
-    // INITIALIZATION & EVENT LISTENERS
+    // INIT & EVENTS
     // =========================================
     document.addEventListener('DOMContentLoaded', () => {
       loadLocalRecords();
+      updateAiKeyBadge();
 
       const today = getTodayISO();
       document.getElementById('logDate').value = today;
@@ -1008,21 +1189,55 @@
       renderSelectors();
       updateLiveSummary();
       switchTab('log');
-
-      // Initial cloud sync
       fetchFromGoogleSheet();
+
+      // AI Key Modal events
+      document.getElementById('openAiKeyBtn').addEventListener('click', () => {
+        document.getElementById('aiKeyInput').value = getAiKey();
+        const m = document.getElementById('aiKeyModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('aiKeyCancel').addEventListener('click', () => {
+        const m = document.getElementById('aiKeyModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('aiKeyClear').addEventListener('click', () => {
+        localStorage.removeItem(AI_KEY_STORAGE);
+        document.getElementById('aiKeyInput').value = '';
+        updateAiKeyBadge();
+        showToast('已清除 API Key', '🗑️');
+      });
+      document.getElementById('aiKeySave').addEventListener('click', () => {
+        const val = document.getElementById('aiKeyInput').value.trim();
+        if (val) localStorage.setItem(AI_KEY_STORAGE, val);
+        else localStorage.removeItem(AI_KEY_STORAGE);
+        updateAiKeyBadge();
+        const m = document.getElementById('aiKeyModal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        showToast(val ? '已儲存 Gemini API Key！' : '已移除 API Key', '🔑');
+      });
+
+      // AI Video Upload & Preview
+      document.getElementById('aiVideoInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        selectedVideoFile = file;
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        document.getElementById('aiVideoLabel').textContent = `🎬 ${file.name} (${sizeMB} MB)`;
+        if (videoObjectUrl) URL.revokeObjectURL(videoObjectUrl);
+        videoObjectUrl = URL.createObjectURL(file);
+        document.getElementById('aiVideoPreview').src = videoObjectUrl;
+        document.getElementById('aiVideoPreviewWrap').classList.remove('hidden');
+        document.getElementById('aiResultBox').classList.add('hidden');
+        document.getElementById('aiAnalyzeBtn').disabled = false;
+      });
+      document.getElementById('aiAnalyzeBtn').addEventListener('click', analyzeVideoWithGemini);
 
       document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-
       document.getElementById('syncBtn').addEventListener('click', fetchFromGoogleSheet);
-
-      document.getElementById('langToggle').addEventListener('click', () => {
-        showZhHints = !showZhHints;
-        applyLanguageHints();
-      });
-
+      document.getElementById('langToggle').addEventListener('click', () => { showZhHints = !showZhHints; applyLanguageHints(); });
       document.getElementById('logDate').addEventListener('change', renderSelectors);
 
       document.querySelectorAll('.counter-btn').forEach(btn => {
@@ -1030,13 +1245,10 @@
           const map = { target: 'inputTarget', good: 'inputGood', miss: 'inputMiss' };
           const input = document.getElementById(map[btn.dataset.counter]);
           const delta = parseInt(btn.dataset.delta, 10);
-          const next = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
-          input.value = next;
+          input.value = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
           updateLiveSummary();
-
           const c = getCounters();
-          const total = c.target + c.good + c.miss;
-          if (delta > 0 && total === SHOTS_PER_SET) {
+          if (delta > 0 && c.target + c.good + c.miss === SHOTS_PER_SET) {
             showToast('本組已滿 10 球！可以按 Save Set 儲存 🎉', '🎯');
           }
         });
@@ -1054,15 +1266,11 @@
       document.getElementById('saveSetBtn').addEventListener('click', async () => {
         const currentDate = document.getElementById('logDate').value || getTodayISO();
         if (getCompletedSetsForDate(selectedShotType, currentDate) >= MAX_SETS_PER_DAY) {
-          showToast('此項目今日已達成 6 組！', '⚠️');
-          return;
+          showToast('此項目今日已達成 6 組！', '⚠️'); return;
         }
         const c = getCounters();
         const total = c.target + c.good + c.miss;
-        if (total === 0) {
-          showToast('請先按 +1 紀錄至少 1 球！', '⚠️');
-          return;
-        }
+        if (total === 0) { showToast('請先按 +1 紀錄至少 1 球！', '⚠️'); return; }
         const entry = {
           id: 'rec-' + Date.now(),
           date: currentDate,
@@ -1075,17 +1283,14 @@
         };
         records.unshift(entry);
         saveLocalRecords();
-
         const fFrom = document.getElementById('filterFrom');
         const fTo = document.getElementById('filterTo');
         if (entry.date < fFrom.value) fFrom.value = entry.date;
         if (entry.date > fTo.value) fTo.value = entry.date;
-
         resetCounters();
         document.getElementById('logNotes').value = '';
         renderSelectors();
         showToast(`已儲存第 ${getCompletedSetsForDate(entry.shotType, entry.date)} 組 (${total} 球)！`, '💾');
-
         await postToGoogleSheet({ action: 'add', record: entry });
       });
 
