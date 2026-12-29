@@ -86,7 +86,7 @@
       </div>
       <div>
         <label for="aiKeyInput" class="block text-xs font-bold text-slate-600 mb-1">Gemini API Key</label>
-        <input type="password" id="aiKeyInput" placeholder="AIza..."
+        <input type="password" id="aiKeyInput" placeholder="AIza... / AQ..."
           class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
       </div>
       <div class="flex gap-2">
@@ -574,7 +574,6 @@
       const mimeType = file.type || 'video/mp4';
       const fileSize = file.size;
 
-      // Step 1: Start resumable upload session
       const initUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`;
       const initRes = await fetch(initUrl, {
         method: 'POST',
@@ -600,7 +599,6 @@
         throw new Error('伺服器未回傳上載網址（X-Goog-Upload-URL）');
       }
 
-      // Step 2: Upload actual video bytes directly (no base64 memory spike!)
       if (onProgress) onProgress(`正在上傳影片 (${(fileSize / (1024 * 1024)).toFixed(1)} MB) 至 Google 雲端，請勿關閉網頁…`);
       const uploadRes = await fetch(uploadUrl, {
         method: 'POST',
@@ -622,7 +620,7 @@
 
     async function waitForFileActive(fileInfo, apiKey, onProgress) {
       let current = fileInfo;
-      const maxAttempts = 60; // up to ~3 minutes
+      const maxAttempts = 60;
       for (let i = 0; i < maxAttempts; i++) {
         const state = current.state;
         if (state === 'ACTIVE') return current;
@@ -666,18 +664,15 @@
       resultBox.classList.remove('hidden');
 
       try {
-        // 1. Upload via Files API (supports >200MB up to 2GB)
         resultBox.innerHTML = '⏳ <b>步驟 1/3：</b>正在連線 Gemini Files API 準備上傳大影片…';
         const uploadedFile = await uploadFileToGeminiFilesApi(selectedVideoFile, apiKey, (msg) => {
           resultBox.innerHTML = `⏳ <b>步驟 1/3：</b>${msg}`;
         });
 
-        // 2. Poll until file state is ACTIVE
         const activeFile = await waitForFileActive(uploadedFile, apiKey, (msg) => {
           resultBox.innerHTML = `⏳ <b>步驟 2/3：</b>${msg}`;
         });
 
-        // 3. Call generateContent with file_data URI (using gemini-3.5-flash-lite)
         resultBox.innerHTML = '⏳ <b>步驟 3/3：</b>影片就緒！Gemini 3.5 Flash-Lite 正在逐球判別落點中…';
         const prompt = `You are a tennis practice referee. Watch this practice video carefully and count every practice shot attempted by the player.
 Classify each shot into exactly one of these 3 categories:
@@ -1191,7 +1186,6 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
       switchTab('log');
       fetchFromGoogleSheet();
 
-      // AI Key Modal events
       document.getElementById('openAiKeyBtn').addEventListener('click', () => {
         document.getElementById('aiKeyInput').value = getAiKey();
         const m = document.getElementById('aiKeyModal');
@@ -1217,7 +1211,6 @@ Return ONLY a valid JSON object (no markdown, no backticks) in this exact format
         showToast(val ? '已儲存 Gemini API Key！' : '已移除 API Key', '🔑');
       });
 
-      // AI Video Upload & Preview
       document.getElementById('aiVideoInput').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
